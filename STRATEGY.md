@@ -1,0 +1,58 @@
+# Strategy: Regime Guard
+
+The bot trades ETH, SOL and RAY against BTC on 15-minute candles under the
+`btc-ledger/v1` protocol, scored by final BTC × (1 − worst drawdown). It is
+built for the unseen final window, not fitted to the practice window: every
+parameter was chosen for flat, robust optima across walk-forward folds and
+block-bootstrap market regimes (base, flat, down, up, high-volatility), never
+for the best practice score.
+
+## Internal ledger mirror
+
+The bot keeps an exact replica of the harness ledger: BTC balance, position
+quantities in 10^-12 units, pending orders and their fills at the next open,
+total holdings at the latest closes, and the equity peak. All sizing and
+risk decisions read this mirror, so position weights, the drawdown guard and
+the half-weight recovery rule act on the same numbers the scorer sees.
+
+## ETH and SOL: efficiency-gated slow trend
+
+- Signal: the 32-step log return divided by 16-step volatility × √32
+  (a vol-scaled trend strength), computed from closes only.
+- Entry: trend strength above 0.5, and only when two gates pass:
+  trend efficiency |r32| / Σ|r1| over 32 steps at least 0.3 (the move is a
+  trend, not chop), and the mean trend strength across ETH, SOL and RAY at
+  least 0.1 (alts are strong against BTC as a basket). Gates read the
+  history before the current candle.
+- Sizing: basket weight 33% of holdings plus 25 points per unit of trend
+  strength, capped at 70%, halved while equity is below 99.5% of its peak.
+- Exit: trend strength below 0 after at least 6 steps held, a 4.5% trailing
+  stop from the position's peak price, or the equity guard (below). After an
+  exit the asset cools down for 6 steps.
+
+## RAY: confirmed dip engine
+
+RAY is the most volatile of the three and its 15-minute momentum is the
+weakest, so it is traded mean-reversion style instead: buy 33% (halved while
+underwater) when the vol-scaled 8-step return is below −1.3, the last
+2 steps already bounce upward, and the 48-step trend is not crashing
+(above −1.2 vol units). Exit at +2.0% take-profit, −1.2% stop, when the
+8-step return mean-reverts above +1.0, or after 40 steps.
+
+## Drawdown guard and trade guarantee
+
+When equity falls more than 1.8% below the guard anchor, every trend
+position is sold, entries pause for 6 steps, and sizing stays halved until
+equity recovers to 99.5% of its global peak — the score multiplies final BTC
+by (1 − worst drawdown), so containing drawdown is worth more than chasing
+the last percent of upside. No new entries are opened from step 272 on, so
+late trades cannot add drawdown without time to pay. If no trade has filled
+by step 210 (a window with no qualifying signal), the bot buys 20% of the
+strongest-trend asset with a 1.5% trailing exit, guaranteeing the
+one-filled-trade bar.
+
+## Determinism
+
+Standard library only, no randomness, no clock, no files, no network: two
+executions on the same candles produce byte-identical decision logs.
+Malformed input lines are answered with hold, keeping lockstep.
