@@ -145,6 +145,7 @@ class Bot:
         self.fallback_asset = None
         self.fallback_since = -1
         self.fallback_peak = 0.0
+        self.pyramided = {}  # asset -> True once a pyramid add-on filled
 
     # --- signals ---------------------------------------------------------
     def sigs(self, a):
@@ -206,8 +207,16 @@ class Bot:
             slow_exit = s["rK"] < EXIT_TREND and hs >= MIN_HOLD
             if guard or trail_hit or slow_exit:
                 self.peak_px.pop(a, None)
+                self.pyramided.pop(a, None)
                 self.cool_until[a] = m.step_idx + COOLDOWN
                 return ("sell", 100)
+            # Pyramid add-on: on a very strong trend (rK > 1.0) held at
+            # least 8 steps, add 20% once per position; strong trends
+            # tend to continue, and the small add-on caps the extra risk.
+            if (s["rK"] > 1.0 and hs >= 8 and not self.pyramided.get(a)
+                    and not m.has_pending_sell()):
+                self.pyramided[a] = True
+                return ("buy", 20)
             return ("hold", None)
         cooling = m.step_idx <= self.cool_until.get(a, -1)
         guarded = m.step_idx <= self.guard_until
@@ -218,6 +227,7 @@ class Bot:
             w = int(max(20, min(W_MAX, BASE_W + W_SLOPE * s["rK"])))
             self.since[a] = m.step_idx
             self.peak_px[a] = px
+            self.pyramided[a] = False
             return ("buy", max(20, int(w * wscale)))
         return ("hold", None)
 

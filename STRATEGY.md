@@ -30,6 +30,21 @@ the half-weight recovery rule act on the same numbers the scorer sees.
   stop from the position's peak price, or the equity guard (below). After an
   exit the asset cools down for 6 steps.
 
+## Pyramid add-on
+
+While a trend position is held, if the trend strength is very strong
+(rK > 1.0) and the position has been held for at least 8 steps, the bot
+adds 20% once per position. A strong trend tends to continue, so a small
+add-on compounds the winning side; capping it at one 20% add-on per
+position bounds the extra risk, and the marker resets whenever the
+position is opened or closed (including exits via the guard, the trailing
+stop, or the slow exit). Validasi siklus-1 (walk-forward fold 3×96 +
+block-bootstrap 60 jendela × 5 rezim, seed 7/11/23, block 8/16/32):
+skor dev 1.0197 (final 1.0416) vs 1.0160 (final 1.0378) pada entry yang
+berdiri, mean3 bootstrap 1.008–1.010 di semua konfigurasi seed/block
+(tidak pernah di bawah entry yang berdiri), dengan drawdown penuh 2.10%
+vs 2.09%.
+
 ## RAY: confirmed dip engine
 
 RAY is the most volatile of the three and its 15-minute momentum is the
