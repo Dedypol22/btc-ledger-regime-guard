@@ -38,7 +38,7 @@ W_SLOPE = 25          # extra weight per unit of trend strength
 W_MAX = 70            # maximum single-asset weight
 COOLDOWN = 6          # steps to wait after an exit before re-entering
 MIN_HOLD = 6          # minimum hold before a trend exit
-LATE_STOP = 272       # no new entries from this step on
+LATE_STOP = 240       # no new entries from this step on
 MUST_TRADE_STEP = 210  # fallback entry if nothing has traded yet
 
 
@@ -253,7 +253,7 @@ class Bot:
                 return ("sell", 100)
             return ("hold", None)
         cooling = m.step_idx <= self.cool_until.get(a, -1)
-        if (r8 < -1.3 and r2 > 0 and t48 > -1.2 and not cooling
+        if (r8 < -1.7 and r2 > 0 and t48 > -1.2 and not cooling
                 and m.step_idx < LATE_STOP and not m.has_pending_sell()):
             self.since[a] = m.step_idx
             self.entry_px[a] = px
